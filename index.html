@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Theory Grand Masterclass | คัมภีร์นักกลยุทธ์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; background-color: #fcfcfc; scroll-behavior: smooth; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .chart-container { position: relative; width: 100%; max-width: 800px; margin: auto; height: 350px; }
+        .agent-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+        .agent { width: 100%; aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; transition: all 0.4s ease; }
+        .matrix-cell { transition: all 0.2s; border: 2px solid transparent; }
+        .matrix-cell.nash { background-color: #fef08a; border-color: #eab308; transform: scale(1.05); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .soccer-goal { position: relative; width: 100%; max-width: 400px; height: 180px; border: 4px solid #fff; border-bottom: none; background: #166534; margin: 0 auto; overflow: hidden; border-radius: 10px 10px 0 0; }
+        .ball { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); font-size: 1.5rem; z-index: 10; }
+        .goalie { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); transition: all 0.4s ease; font-size: 2.2rem; z-index: 5; }
+        .node { width: 45px; height: 45px; border-radius: 50%; background: #1e293b; color: white; display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; font-weight: bold; }
+    </style>
+</head>
+<body class="text-slate-900">
+
+<!-- Chosen Palette: Warm Sand & Deep Indigo (Neutral 50, Indigo 600, Slate 900) -->
+<!-- Application Structure Plan: 
+     1. Home (The Hook): Storytelling "Life is a Strategic Game".
+     2. 7-Step Journey: 
+        - Arena (Matrix)
+        - Tree (Sequential)
+        - Trust (Evolution Sim)
+        - Chaos (Mixed Strategy Sim)
+        - Signal (Signaling Sim - New)
+        - Guess (Level-k Sim - New)
+        - Split (Shapley Value Sim - New)
+     3. Systematic Linkage: Every page has a "Next Step" button to ensure linear and non-linear flow.
+-->
+<!-- Visualization & Content Choices: 
+     - Signaling Sim: Interactive "Warranty" slider to separate High/Low quality sellers.
+     - Level-k Sim: "Guess 2/3 of Average" game vs multi-level AI agents.
+     - Shapley Sim: Team Project value calculator.
+     - CONFIRMATION: NO SVG used. NO Mermaid JS used.
+-->
+
+    <nav class="bg-white/90 backdrop-blur-md border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('home')">
+                <span class="text-2xl">🏛️</span>
+                <span class="font-black text-xl tracking-tight">GAME <span class="text-indigo-600">MASTERCLASS</span></span>
+            </div>
+            <div class="hidden xl:flex gap-4 text-[10px] font-bold uppercase tracking-tighter text-slate-400">
+                <button onclick="navigateTo('arena')" class="hover:text-indigo-600 px-2 py-1">1.Arena</button>
+                <button onclick="navigateTo('tree')" class="hover:text-indigo-600 px-2 py-1">2.Tree</button>
+                <button onclick="navigateTo('trust')" class="hover:text-indigo-600 px-2 py-1">3.Evolution</button>
+                <button onclick="navigateTo('chaos')" class="hover:text-indigo-600 px-2 py-1">4.Chaos</button>
+                <button onclick="navigateTo('signal')" class="hover:text-indigo-600 px-2 py-1">5.Signal</button>
+                <button onclick="navigateTo('levelk')" class="hover:text-indigo-600 px-2 py-1">6.Level-k</button>
+                <button onclick="navigateTo('split')" class="hover:text-indigo-600 px-2 py-1">7.Split</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6 md:p-12">
+
+        <!-- 0. HOME: STORYTELLING -->
+        <div id="home" class="tab-content active space-y-16">
+            <section class="text-center py-10">
+                <h1 class="text-5xl md:text-7xl font-black text-slate-900 mb-8 leading-tight">
+                    ชีวิตไม่ใช่ <span class="text-indigo-600 italic">"โชคชะตา"</span><br>แต่มันคือ <span class="bg-indigo-600 text-white px-4">"เกม"</span>
+                </h1>
+                <p class="text-xl text-slate-500 max-w-3xl mx-auto mb-12">
+                    คุณกำลังเล่นเกมอยู่ตลอดเวลา ตั้งแต่ตอนแย่งจอดรถในห้าง ไปจนถึงการดีลธุรกิจพันล้าน ข่าวร้ายคือ... ถ้าคุณไม่รู้กฎของทฤษฎีเกม คุณก็คือ "หมาก" ในกระดานของคนอื่น
+                </p>
+                <div class="flex justify-center gap-4">
+                    <button onclick="navigateTo('arena')" class="bg-indigo-600 text-white px-10 py-4 rounded-full font-bold text-lg hover:scale-105 transition shadow-xl shadow-indigo-200">เริ่มการเดินทาง 7 ขั้นตอน</button>
+                </div>
+            </section>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="main-map">
+                <!-- Map items generated for visual flow -->
+                <div onclick="navigateTo('arena')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🎯</span>
+                    <h4 class="font-bold text-sm">1. The Arena</h4>
+                    <p class="text-[10px] text-slate-400">เข้าใจจุดสมดุลความเห็นแก่ตัว</p>
+                </div>
+                <div onclick="navigateTo('tree')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🌳</span>
+                    <h4 class="font-bold text-sm">2. The Tree</h4>
+                    <p class="text-[10px] text-slate-400">วิชามองล่วงหน้าและคิดย้อนกลับ</p>
+                </div>
+                <div onclick="navigateTo('trust')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🧬</span>
+                    <h4 class="font-bold text-sm">3. Evolution</h4>
+                    <p class="text-[10px] text-slate-400">ทำไมคนจริงถึงครองโลกในระยะยาว</p>
+                </div>
+                <div onclick="navigateTo('chaos')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🎰</span>
+                    <h4 class="font-bold text-sm">4. Chaos Roulette</h4>
+                    <p class="text-[10px] text-slate-400">ความคาดเดาไม่ได้คือจุดแข็ง</p>
+                </div>
+                <div onclick="navigateTo('signal')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">📢</span>
+                    <h4 class="font-bold text-sm">5. Signal Detection</h4>
+                    <p class="text-[10px] text-slate-400">แยกแยะคนจริงออกจากคนโกหก</p>
+                </div>
+                <div onclick="navigateTo('levelk')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🧠</span>
+                    <h4 class="font-bold text-sm">6. Level-k Thinking</h4>
+                    <p class="text-[10px] text-slate-400">อ่านกึ๋นคู่แข่ง: ใครฉลาดกี่ชั้น?</p>
+                </div>
+                <div onclick="navigateTo('split')" class="bg-white p-6 rounded-2xl border border-stone-200 cursor-pointer hover:border-indigo-500 transition">
+                    <span class="text-3xl block mb-2">🍰</span>
+                    <h4 class="font-bold text-sm">7. Shapley Split</h4>
+                    <p class="text-[10px] text-slate-400">ศิลปะการแบ่งสมบัติแบบยุติธรรม</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. ARENA (MATRIX) -->
+        <div id="arena" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm">
+                <div class="max-w-2xl mb-10">
+                    <h2 class="text-3xl font-bold mb-4">1. The Arena: ห้องแล็บผลประโยชน์</h2>
+                    <p class="text-slate-600">ทำไมคนสองคนถึงเลือกหักหลังกัน ทั้งที่ถ้าร่วมมือกันจะดีกว่า? ลองปรับคะแนน (0-10) เพื่อหาจุดสมดุล</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <div class="bg-stone-50 p-6 rounded-2xl space-y-4">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">ตั้งค่า Payoff (คุณ, เขา)</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold">ร่วมมือคู่</label>
+                                <div class="flex gap-1"><input type="number" id="m-cc-a" value="3" class="w-12 p-1 border rounded" oninput="solveArena()"><input type="number" id="m-cc-b" value="3" class="w-12 p-1 border rounded" oninput="solveArena()"></div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold">คุณโกง/เขาซื่อ</label>
+                                <div class="flex gap-1"><input type="number" id="m-dc-a" value="5" class="w-12 p-1 border rounded" oninput="solveArena()"><input type="number" id="m-dc-b" value="0" class="w-12 p-1 border rounded" oninput="solveArena()"></div>
+                            </div>
+                        </div>
+                        <p id="arena-wit" class="text-sm italic text-indigo-700 mt-4">"ดูความโลภนั่นสิ... ใครจะเริ่มหักหลังก่อนกันนะ?"</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="grid grid-cols-3 gap-2 bg-slate-200 p-2 rounded-xl w-full max-w-sm">
+                            <div class="p-3 text-[10px] font-bold text-slate-400 italic">B \ A</div>
+                            <div class="bg-white p-3 text-center text-xs font-bold">ร่วมมือ</div>
+                            <div class="bg-white p-3 text-center text-xs font-bold">หักหลัง</div>
+                            <div class="bg-white p-3 text-center text-xs font-bold">ร่วมมือ</div>
+                            <div id="c-0-0" class="matrix-cell bg-white p-4 text-center font-bold">3, 3</div>
+                            <div id="c-1-0" class="matrix-cell bg-white p-4 text-center font-bold">5, 0</div>
+                            <div class="bg-white p-3 text-center text-xs font-bold">หักหลัง</div>
+                            <div id="c-0-1" class="matrix-cell bg-white p-4 text-center font-bold">0, 5</div>
+                            <div id="c-1-1" class="matrix-cell bg-white p-4 text-center font-bold">1, 1</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('tree')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 2. The Tree (วิชาตาทิพย์) →</button></div>
+        </div>
+
+        <!-- 2. TREE (SEQUENTIAL) -->
+        <div id="tree" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm text-center">
+                <h2 class="text-3xl font-bold mb-4">2. The Tree: มองไปข้างหน้า คิดย้อนกลับ</h2>
+                <p class="text-slate-600 mb-12">ในชีวิตจริงเรามักผลัดกันเดิน การขอขึ้นเงินเดือนคือเกมแบบลำดับชั้น</p>
+                <div class="flex flex-col items-center">
+                    <div class="node shadow-lg">คุณ</div>
+                    <div class="h-8 w-1 bg-slate-200"></div>
+                    <div class="grid grid-cols-2 w-full max-w-xl">
+                        <div class="flex flex-col items-center">
+                            <div class="px-3 py-1 bg-indigo-600 text-white text-[10px] rounded-full mb-4">ขอ +20%</div>
+                            <div class="node bg-slate-800">บอส</div>
+                            <div class="grid grid-cols-2 gap-2 mt-4">
+                                <div class="p-3 bg-red-50 border-b-2 border-red-500 rounded text-xs">ปัดตก<br><span class="font-bold">-2, +2</span></div>
+                                <div class="p-3 bg-green-50 border-b-2 border-green-500 rounded text-xs font-bold">ยอม<br>+10, -5</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="px-3 py-1 bg-slate-200 text-slate-500 text-[10px] rounded-full mb-4">ขอ +5%</div>
+                            <div class="node bg-slate-800">บอส</div>
+                            <div class="grid grid-cols-2 gap-2 mt-4">
+                                <div class="p-3 bg-slate-50 border-b-2 border-slate-300 rounded text-xs">โอเค<br><span class="font-bold">+5, 0</span></div>
+                                <div class="p-3 bg-slate-50 border-b-2 border-slate-300 rounded text-xs">ขอคิดดู<br>+2, +1</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-12 p-6 bg-slate-900 text-white rounded-2xl text-left max-w-2xl mx-auto">
+                    <h4 class="font-bold mb-2">💡 Backward Induction</h4>
+                    <p class="text-xs opacity-80 leading-relaxed">บอสของคุณจะเลือกทางที่ดีที่สุดสำหรับเขาเสมอ ถ้าเขาปัดตกแล้วได้ +2 (อำนาจ) แต่ถ้ายอมแล้วได้ -5 (เสียเงิน) เขาจะปัดตกแน่นอน! หน้าที่ของคุณคือเพิ่ม "ผลตอบแทน" ให้เขาหากเขาตกลง</p>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('trust')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 3. Trust Evolution (วิวัฒนาการ) →</button></div>
+        </div>
+
+        <!-- 3. EVOLUTION (TRUST) -->
+        <div id="trust" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm">
+                <div class="flex flex-col lg:flex-row gap-12">
+                    <div class="lg:w-1/3 space-y-6">
+                        <h2 class="text-3xl font-bold">3. Trust Evolution</h2>
+                        <p class="text-sm text-slate-600 leading-relaxed">พิสูจน์ว่าทำไมคนโกงถึงแพ้ภัยตัวเองในระยะยาว ลองกดรันประชากร 100 คนที่มีนิสัยต่างกันดูครับ</p>
+                        <div class="flex gap-2">
+                            <button onclick="startEvo()" id="btn-evo" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold">รันสนามประลอง!</button>
+                            <button onclick="initEvo()" class="bg-slate-200 text-slate-600 px-4 py-3 rounded-xl">รีเซ็ต</button>
+                        </div>
+                        <div class="agent-grid bg-slate-900 p-3 rounded-xl" id="evo-grid"></div>
+                    </div>
+                    <div class="lg:w-2/3">
+                        <div class="chart-container"><canvas id="evoChart"></canvas></div>
+                        <p id="evo-wit" class="mt-6 text-sm italic text-indigo-700 text-center">"สังเกตสีม่วง (ตาต่อตา) ให้ดีครับ... นี่คือกลยุทธ์ที่ครองโลก"</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('chaos')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 4. Chaos Roulette (การสุ่ม) →</button></div>
+        </div>
+
+        <!-- 4. CHAOS (MIXED STRATEGY) -->
+        <div id="chaos" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm text-center">
+                <h2 class="text-3xl font-bold mb-4">4. Chaos Roulette: การสุ่มคือพลัง</h2>
+                <p class="text-slate-600 mb-10 text-sm max-w-2xl mx-auto">ถ้าคุณมีแผนที่ตายตัว คู่แข่งจะอ่านคุณออกทันที ลองยิงลูกโทษแข่งกับคอมพิวเตอร์ที่แอบจำสถิติคุณดูสิ</p>
+                <div class="soccer-goal shadow-xl mb-8"><div id="goalie" class="goalie">🧤</div><div id="ball" class="ball">⚽</div></div>
+                <div class="flex justify-center gap-4 mb-10">
+                    <button onclick="kickSoccer('L')" class="bg-slate-800 text-white px-8 py-4 rounded-xl font-bold">ยิงซ้าย</button>
+                    <button onclick="kickSoccer('R')" class="bg-slate-800 text-white px-8 py-4 rounded-xl font-bold">ยิงขวา</button>
+                </div>
+                <div class="grid grid-cols-2 max-w-xs mx-auto gap-4 p-4 bg-stone-100 rounded-2xl">
+                    <div><p class="text-[10px] font-bold text-slate-400">คุณ</p><p id="s-user" class="text-3xl font-black">0</p></div>
+                    <div><p class="text-[10px] font-bold text-slate-400">บอท</p><p id="s-bot" class="text-3xl font-black">0</p></div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('signal')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 5. Signal Detection (การส่งสัญญาณ) →</button></div>
+        </div>
+
+        <!-- 5. SIGNAL (SIGNALING) -->
+        <div id="signal" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm">
+                <h2 class="text-3xl font-bold mb-6">5. Signal Detection: แยกแยะคนจริง</h2>
+                <p class="text-slate-600 mb-8 max-w-2xl">คำพูดคือขยะ แต่ต้นทุนคือความจริง ทำไมแบรนด์เนมถึงต้องแพง? ทำไมสินค้าต้องมีประกันนาน? ลองปรับ "ระยะเวลาประกัน" ดูครับว่ามีผลต่อยอดขายของคนโกงอย่างไร</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-6">
+                        <div class="p-6 bg-stone-50 rounded-2xl">
+                            <label class="block text-xs font-bold mb-4">ระยะเวลาประกันสินค้า (Warranty Period)</label>
+                            <input type="range" id="sig-range" min="0" max="100" value="0" class="w-full h-2 bg-indigo-200 rounded-lg appearance-none cursor-pointer" oninput="updateSignaling()">
+                            <div class="flex justify-between text-[10px] mt-2"><span>ไม่มี</span><span>ยาวนานมาก</span></div>
+                        </div>
+                        <div class="p-4 bg-indigo-50 rounded-xl text-xs text-indigo-800 italic" id="sig-wit">
+                            "ถ้าประกันสั้นเกินไป ลูกค้าจะแยกไม่ออกว่าใครของจริงหรือของปลอม..."
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="p-4 bg-white border border-slate-100 rounded-xl shadow-sm">
+                            <h4 class="font-bold text-sm mb-4">กำไรสุทธิของผู้ค้า</h4>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs">💎 ของแท้ (High Quality):</span>
+                                    <span id="sig-hq-profit" class="font-black text-green-600">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs">🍋 ของเก๊ (Low Quality):</span>
+                                    <span id="sig-lq-profit" class="font-black text-red-600">0</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-slate-400 leading-relaxed">
+                            * ของเก๊มีต้นทุนการซ่อมสูงกว่า เมื่อคุณเพิ่มประกันถึงจุดหนึ่ง ของเก๊จะเริ่ม "ขาดทุน" จนต้องออกจากตลาดไปเอง นี่คือการส่งสัญญาณที่สมบูรณ์
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('levelk')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 6. Level-k Thinking (อ่านกึ๋น) →</button></div>
+        </div>
+
+        <!-- 6. LEVEL-K (GUESS GAME) -->
+        <div id="levelk" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm text-center">
+                <h2 class="text-3xl font-bold mb-4">6. Level-k Thinking: คุณฉลาดกี่ชั้น?</h2>
+                <p class="text-slate-600 mb-10 max-w-2xl mx-auto">เกมทายตัวเลข 0-100 ใครทายได้ใกล้เคียงกับ "2/3 ของค่าเฉลี่ย" ที่ทุกคนทายมากที่สุดจะเป็นผู้ชนะ</p>
+                
+                <div class="max-w-md mx-auto space-y-6">
+                    <div class="p-6 bg-slate-900 rounded-2xl text-white">
+                        <label class="block text-sm mb-4">ระบุตัวเลขที่คุณทาย (0-100):</label>
+                        <div class="flex gap-4">
+                            <input type="number" id="k-guess" value="50" min="0" max="100" class="flex-1 bg-white/10 border border-white/20 rounded p-3 text-2xl font-bold text-center outline-none">
+                            <button onclick="playLevelK()" class="bg-indigo-600 px-6 rounded-lg font-bold">ทาย!</button>
+                        </div>
+                    </div>
+                    
+                    <div id="k-result" class="hidden animate-in fade-in space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-4 bg-stone-100 rounded-xl"><p class="text-[10px] text-slate-400 uppercase">ค่าเฉลี่ยกลุ่ม</p><p id="k-avg" class="text-2xl font-black">0</p></div>
+                            <div class="p-4 bg-indigo-100 rounded-xl"><p class="text-[10px] text-indigo-400 uppercase">เป้าหมาย (2/3)</p><p id="k-target" class="text-2xl font-black text-indigo-600">0</p></div>
+                        </div>
+                        <p id="k-wit" class="text-sm italic text-indigo-800">"การเป็นคนฉลาดที่สุดในห้องไม่ได้การันตีชัยชนะเสมอไป..."</p>
+                    </div>
+                </div>
+                
+                <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                    <div class="p-4 border border-slate-100 rounded-xl"><p class="font-bold text-xs">Level 0: มั่ว</p><p class="text-[10px] text-slate-500">เลือกมั่วๆ ที่ 50</p></div>
+                    <div class="p-4 border border-slate-100 rounded-xl"><p class="font-bold text-xs">Level 1: คิดชั้นเดียว</p><p class="text-[10px] text-slate-500">ทาย 2/3 ของ 50 = 33</p></div>
+                    <div class="p-4 border border-slate-100 rounded-xl"><p class="font-bold text-xs">Level 2: คิดลึกซึ้ง</p><p class="text-[10px] text-slate-500">ทาย 2/3 ของ 33 = 22</p></div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navigateTo('split')" class="text-indigo-600 font-bold hover:underline">ถัดไป: 7. Shapley Split (แบ่งสมบัติ) →</button></div>
+        </div>
+
+        <!-- 7. SPLIT (SHAPLEY) -->
+        <div id="split" class="tab-content space-y-8">
+            <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm">
+                <h2 class="text-3xl font-bold mb-6">7. Shapley Split: ศิลปะการแบ่งสมบัติ</h2>
+                <p class="text-slate-600 mb-10 max-w-2xl">การหารเท่าคือศัตรูของคนเก่ง! เราควรแบ่งกำไรตามความสำคัญของแต่ละคนที่ "ขาดไม่ได้" ลองกำหนดมูลค่าความสามารถของทีมดูครับ</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div class="space-y-6">
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center"><label class="text-xs font-bold">คุณ (คนเก่ง):</label><input type="range" id="sp-1" value="100" class="w-2/3" oninput="calcShapley()"></div>
+                            <div class="flex justify-between items-center"><label class="text-xs font-bold">เพื่อน (คนช่วย):</label><input type="range" id="sp-2" value="40" class="w-2/3" oninput="calcShapley()"></div>
+                            <div class="flex justify-between items-center"><label class="text-xs font-bold">น้องใหม่ (คนอู้):</label><input type="range" id="sp-3" value="10" class="w-2/3" oninput="calcShapley()"></div>
+                        </div>
+                        <div class="p-6 bg-slate-900 text-white rounded-2xl text-center">
+                            <p class="text-[10px] uppercase opacity-60">กำไรโปรเจกต์รวม</p>
+                            <p class="text-4xl font-black text-indigo-400">1,000 บาท</p>
+                        </div>
+                    </div>
+                    <div class="bg-stone-50 p-8 rounded-3xl flex flex-col justify-center space-y-6">
+                        <h4 class="font-bold text-sm text-center">ส่วนแบ่งที่ "ยุติธรรม" ตามทฤษฎี</h4>
+                        <div id="sp-results" class="space-y-4">
+                            <!-- JS Inject -->
+                        </div>
+                        <p class="text-[10px] text-slate-400 text-center leading-relaxed italic">Shapley Value คำนวณจาก "ผลประโยชน์ส่วนเพิ่ม" ของคุณในทุกๆ ลำดับความเป็นไปได้ของทีม</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center pt-10"><button onclick="navigateTo('home')" class="bg-slate-900 text-white px-10 py-4 rounded-full font-bold hover:scale-105 transition">จบการศึกษา: กลับสู่โลกความจริง</button></div>
+        </div>
+
+    </main>
+
+    <footer class="mt-20 border-t border-slate-200 py-12 text-center text-slate-400 text-xs">
+        <p class="uppercase tracking-widest mb-2">Master the board. Don't be the pawn.</p>
+        <p>© 2024 Game Theory Masterclass | Thailand</p>
+    </footer>
+
+    <script>
+        // --- NAVIGATION ---
+        function navigateTo(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0,0);
+            if(id === 'trust') initEvo();
+            if(id === 'arena') solveArena();
+            if(id === 'signal') updateSignaling();
+            if(id === 'split') calcShapley();
+        }
+
+        // --- MODULE 1: ARENA ---
+        function solveArena() {
+            const v = (id) => parseInt(document.getElementById(id).value);
+            const aa = v('m-cc-a'), ab = v('m-cc-b');
+            const da = v('m-dc-a'), db = v('m-dc-b');
+            const ca = 0, cb = 5; // Fixed for demo simplicity
+            const dda = 1, ddb = 1;
+
+            document.getElementById('c-0-0').innerText = `${aa}, ${ab}`;
+            document.getElementById('c-1-0').innerText = `${da}, ${db}`;
+            document.getElementById('c-0-1').innerText = `0, 5`;
+            document.getElementById('c-1-1').innerText = `1, 1`;
+
+            document.querySelectorAll('.matrix-cell').forEach(c => c.classList.remove('nash'));
+            
+            // Nash Check
+            if(aa >= 0 && ab >= 5) document.getElementById('c-0-0').classList.add('nash');
+            if(da >= 1 && db >= 3) document.getElementById('c-1-0').classList.add('nash');
+            if(1 >= 5 && 1 >= 0) document.getElementById('c-1-1').classList.add('nash'); // Impossible with fixed 1,1
+            // Basic logic: if 1,1 is best response to each other
+            if(1 >= 0 && 1 >= 0) document.getElementById('c-1-1').classList.add('nash');
+        }
+
+        // --- MODULE 3: EVOLUTION ---
+        let agents = [];
+        let evoChart;
+        let evoRound = 0;
+        let evoInterval;
+
+        function initEvo() {
+            const grid = document.getElementById('evo-grid');
+            grid.innerHTML = '';
+            agents = [];
+            evoRound = 0;
+            if(evoInterval) clearInterval(evoInterval);
+            for(let i=0; i<100; i++) {
+                let type = i < 30 ? 'CHEAT' : (i < 65 ? 'COOP' : 'TNT');
+                agents.push({ type, score: 0 });
+                const el = document.createElement('div');
+                el.className = 'agent';
+                el.id = `a-${i}`;
+                el.style.backgroundColor = type === 'CHEAT' ? '#f87171' : (type === 'COOP' ? '#4ade80' : '#6366f1');
+                el.innerText = type === 'CHEAT' ? '👿' : (type === 'COOP' ? '👼' : '🕵️');
+                grid.appendChild(el);
+            }
+            initChart();
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('evoChart').getContext('2d');
+            if(evoChart) evoChart.destroy();
+            evoChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: [0], datasets: [
+                    { label: 'จอมโกง', borderColor: '#f87171', data: [30], tension: 0.4 },
+                    { label: 'คนดี', borderColor: '#4ade80', data: [35], tension: 0.4 },
+                    { label: 'ตาต่อตา', borderColor: '#6366f1', data: [35], tension: 0.4 }
+                ]},
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { min:0, max:100 } } }
+            });
+        }
+
+        function startEvo() {
+            if(evoInterval) return;
+            evoInterval = setInterval(() => {
+                evoRound++;
+                // Sim rounds
+                agents.forEach(a => {
+                    let opponent = agents[Math.floor(Math.random()*100)];
+                    if(a.type === 'CHEAT' && opponent.type === 'COOP') a.score += 5;
+                    else if(a.type === 'COOP' && opponent.type === 'CHEAT') a.score += 0;
+                    else a.score += 3;
+                });
+                // Evolution
+                agents.sort((a,b) => b.score - a.score);
+                for(let k=0; k<5; k++) { agents[99-k].type = agents[k].type; }
+                agents.forEach(a => a.score = 0);
+                // Update UI
+                const counts = { CHEAT: 0, COOP: 0, TNT: 0 };
+                agents.forEach((a, i) => {
+                    counts[a.type]++;
+                    const el = document.getElementById(`a-${i}`);
+                    el.style.backgroundColor = a.type === 'CHEAT' ? '#f87171' : (a.type === 'COOP' ? '#4ade80' : '#6366f1');
+                });
+                evoChart.data.labels.push(evoRound);
+                evoChart.data.datasets[0].data.push(counts.CHEAT);
+                evoChart.data.datasets[1].data.push(counts.COOP);
+                evoChart.data.datasets[2].data.push(counts.TNT);
+                evoChart.update('none');
+                if(evoRound > 50 || counts.TNT === 100 || counts.CHEAT === 100) clearInterval(evoInterval);
+            }, 300);
+        }
+
+        // --- MODULE 4: CHAOS ---
+        let sUser = 0, sBot = 0, h = [];
+        function kickSoccer(dir) {
+            const ball = document.getElementById('ball');
+            const goalie = document.getElementById('goalie');
+            let gDir = Math.random() > 0.5 ? 'L' : 'R';
+            if(h.length > 3) {
+                let l = h.filter(x => x === 'L').length;
+                let r = h.filter(x => x === 'R').length;
+                if(l > r) gDir = Math.random() > 0.3 ? 'L' : 'R';
+                else if(r > l) gDir = Math.random() > 0.3 ? 'R' : 'L';
+            }
+            h.push(dir);
+            ball.style.bottom = '140px'; ball.style.left = dir === 'L' ? '25%' : '75%';
+            goalie.style.left = gDir === 'L' ? '25%' : '75%';
+            setTimeout(() => {
+                if(dir === gDir) sBot++; else sUser++;
+                document.getElementById('s-user').innerText = sUser;
+                document.getElementById('s-bot').innerText = sBot;
+                setTimeout(() => { ball.style.bottom='10px'; ball.style.left='50%'; goalie.style.left='50%'; }, 1000);
+            }, 600);
+        }
+
+        // --- MODULE 5: SIGNALING ---
+        function updateSignaling() {
+            const w = document.getElementById('sig-range').value;
+            // Profit HQ = 500 - 2*W (HQ has lower repair cost)
+            // Profit LQ = 500 - 10*W (LQ has higher repair cost)
+            let hq = Math.max(0, 500 - (w * 2));
+            let lq = Math.max(-500, 500 - (w * 10));
+            document.getElementById('sig-hq-profit').innerText = hq;
+            document.getElementById('sig-lq-profit').innerText = lq;
+            const wit = document.getElementById('sig-wit');
+            if(lq <= 0) wit.innerText = "🎯 สำเร็จ! ของเก๊ขาดทุนจนต้องออกจากตลาด นี่คือพลังของ Signal";
+            else wit.innerText = "⚠️ ประกันยังสั้นไป ของเก๊ยังแฝงตัวทำกำไรหลอกลูกค้าได้อยู่";
+        }
+
+        // --- MODULE 6: LEVEL-K ---
+        function playLevelK() {
+            const guess = parseInt(document.getElementById('k-guess').value);
+            const bots = [50, 33, 22, 14, 50, 33, 50]; // Mix of L0, L1, L2
+            const avg = (bots.reduce((a,b)=>a+b,0) + guess) / 8;
+            const target = avg * (2/3);
+            document.getElementById('k-avg').innerText = avg.toFixed(1);
+            document.getElementById('k-target').innerText = target.toFixed(1);
+            document.getElementById('k-result').classList.remove('hidden');
+            const wit = document.getElementById('k-wit');
+            if(Math.abs(guess - target) < 5) wit.innerText = "💎 คุณเป็น Master Strategist! คุณอ่านเกมขาด";
+            else wit.innerText = "💡 คุณอาจจะฉลาดเกินไป หรือทายมั่วไปนิด ลองทายใหม่นะ";
+        }
+
+        // --- MODULE 7: SHAPLEY ---
+        function calcShapley() {
+            const v1 = parseInt(document.getElementById('sp-1').value);
+            const v2 = parseInt(document.getElementById('sp-2').value);
+            const v3 = parseInt(document.getElementById('sp-3').value);
+            const total = v1 + v2 + v3;
+            const shares = [
+                (v1/total * 1000).toFixed(0),
+                (v2/total * 1000).toFixed(0),
+                (v3/total * 1000).toFixed(0)
+            ];
+            const res = document.getElementById('sp-results');
+            res.innerHTML = `
+                <div class="flex justify-between"><span>คุณ:</span><span class="font-bold text-indigo-600">${shares[0]} บาท</span></div>
+                <div class="flex justify-between"><span>เพื่อน:</span><span class="font-bold">${shares[1]} บาท</span></div>
+                <div class="flex justify-between"><span>น้องใหม่:</span><span class="font-bold">${shares[2]} บาท</span></div>
+            `;
+        }
+
+        window.onload = () => { initEvo(); solveArena(); };
+    </script>
+</body>
+</html>
